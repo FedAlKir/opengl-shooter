@@ -41,5 +41,7 @@ fn main() {
             }
             _ => (),
         }
+
+        println!("Render");
     });
 }
