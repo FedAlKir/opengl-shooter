@@ -26,10 +26,7 @@ impl Texture {
         unsafe {
             self.bind();
 
-            let img = match image::open(path) {
-                Ok(res) => res.into_rgba8(),
-                Err(e) => return Err(e)
-            };
+            let img = image::open(path)?.into_rgba8();
             gl::TexImage2D(
                 gl::TEXTURE_2D,
                 0,
@@ -41,8 +38,16 @@ impl Texture {
                 gl::UNSIGNED_BYTE,
                 img.as_bytes().as_ptr() as *const _
             );
+            gl::GenerateMipmap(gl::TEXTURE_2D);
 
             Ok(())
+        }
+    }
+
+    pub unsafe fn activate(&self, unit: GLuint) {
+        unsafe {
+            gl::ActiveTexture(unit);
+            self.bind();
         }
     }
 }

@@ -31,17 +31,21 @@ fn main() {
             Event::LoopDestroyed => (),
             Event::WindowEvent { event, .. } => 
                 match event {
-                    WindowEvent::Resized(new_window_size) => gl_context.resize(new_window_size),
+                    WindowEvent::Resized(new_window_size) => {
+                        unsafe {
+                            gl_context.resize(new_window_size);
+                            gl::Viewport(0, 0, new_window_size.width as i32, new_window_size.height as i32);
+                        }
+                    },
                     WindowEvent::CloseRequested => *control_flow = ControlFlow::Exit,
                     _ => (),
                 },
             Event::RedrawRequested(_) => {
-                renderer.draw();
+                renderer.draw().expect("Render error");
+                println!("Render");
                 gl_context.swap_buffers().unwrap();
             }
             _ => (),
         }
-
-        println!("Render");
     });
 }

@@ -53,6 +53,35 @@ impl ShaderProgram {
             Ok(gl::GetAttribLocation(self.id, attrib.as_ptr()) as GLuint)
         }
     }
+
+    pub unsafe fn set_i32_uniform(&self, name: &str, value: i32) -> Result<(), ShaderError> {
+        unsafe {
+            self.apply();
+            let uniform = CString::new(name)?;
+            gl::Uniform1i(gl::GetUniformLocation(self.id, uniform.as_ptr()), value);
+
+            Ok(())
+        }
+    }
+    
+    pub unsafe fn set_4f32_uniform(&self, name: &str, value: [f32; 4]) -> Result<(), ShaderError> {
+        unsafe {
+            self.apply();
+            let uniform = CString::new(name)?;
+            gl::Uniform4f(
+                gl::GetUniformLocation(
+                    self.id,
+                    uniform.as_ptr()
+                ),
+                value[0],
+                value[1],
+                value[2],
+                value[3]
+            );
+
+            Ok(())
+        }
+    }
 }
 
 impl Drop for ShaderProgram {
