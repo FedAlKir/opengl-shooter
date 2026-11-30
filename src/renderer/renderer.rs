@@ -34,10 +34,10 @@ const INDICES: [i32; 6] = [
 ];
 
 const SQUARE_VERTICES: [SVertex; 4] = [
-    SVertex([-0.75, -0.75], [1.0, 0.0, 0.0]),
-    SVertex([0.75, -0.75], [1.0, 0.0, 0.0]),
-    SVertex([0.75, 0.75], [1.0, 0.0, 0.0]),
-    SVertex([-0.75, 0.75], [1.0, 0.0, 0.0]),
+    SVertex([-0.5, -0.5], [1.0, 0.0, 0.0]),
+    SVertex([0.5, -0.5], [1.0, 0.0, 0.0]),
+    SVertex([0.5, 0.5], [1.0, 0.0, 0.0]),
+    SVertex([-0.5, 0.5], [1.0, 0.0, 0.0]),
 ];
 
 #[derive(Debug, Error)]
@@ -175,8 +175,6 @@ impl Renderer {
 
             self.square_program.apply();
             self.square_vertex_array.bind();
-            self.program.set_i32_uniform("useTexture", 0)?;
-            self.program.set_4f32_uniform("color", [1.0, 0.0, 0.0, 1.0])?;
             gl::DrawArrays(gl::LINE_LOOP, 0, 4);
         }
         Ok(())

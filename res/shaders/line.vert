@@ -8,9 +8,9 @@ uniform float angleCos;
 out vec3 vertexColor;
 
 void main() {
-    vec2 newPos = position;
-    newPos.x *= angleCos;
-    newPos.y *= angleSin;
-    gl_Position = vec4(position, 0.0, 1.0);
+    vec2 newPos;
+    newPos.x = position.x * angleCos - position.y * angleSin;
+    newPos.y = position.x * angleSin + position.y * angleCos;
+    gl_Position = vec4(newPos, 0.0, 1.0);
     vertexColor = color;
 }

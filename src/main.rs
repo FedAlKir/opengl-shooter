@@ -25,8 +25,23 @@ fn main() {
 
     let mut game = Game::new().expect("Game init error");
 
+    unsafe {
+        for (name, param) in [
+            ("Vendor", gl::VENDOR),
+            ("Renderer", gl::RENDERER),
+            ("OpenGL", gl::VERSION),
+            ("GLSL", gl::SHADING_LANGUAGE_VERSION),
+        ] {
+            let ptr = gl::GetString(param);
+            if !ptr.is_null() {
+                let value = std::ffi::CStr::from_ptr(ptr.cast());
+                println!("{}: {}", name, value.to_string_lossy());
+            }
+        }
+    }
+
     event_loop.run(move |event, _, control_flow| {
-        *control_flow = ControlFlow::Wait;
+        *control_flow = ControlFlow::Poll;
 
         match event {
             Event::LoopDestroyed => (),
@@ -47,11 +62,12 @@ fn main() {
                     _ => (),
                 },
             Event::RedrawRequested(_) => {
+                game.tick();
                 game.draw().expect("Game draw error");
                 gl_context.swap_buffers().unwrap();
-            }
+            },
+            Event::MainEventsCleared => gl_context.window().request_redraw(),
             _ => (),
         }
-        game.tick();
     });
 }

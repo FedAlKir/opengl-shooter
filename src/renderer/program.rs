@@ -75,25 +75,6 @@ impl ShaderProgram {
         }
         Ok(())
     }
-    
-    pub unsafe fn set_4f32_uniform(&self, name: &str, value: [f32; 4]) -> Result<(), ShaderError> {
-        unsafe {
-            self.apply();
-            let uniform = CString::new(name)?;
-            gl::Uniform4f(
-                gl::GetUniformLocation(
-                    self.id,
-                    uniform.as_ptr()
-                ),
-                value[0],
-                value[1],
-                value[2],
-                value[3]
-            );
-
-            Ok(())
-        }
-    }
 }
 
 impl Drop for ShaderProgram {

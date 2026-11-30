@@ -45,12 +45,9 @@ impl Game {
         self.last_time_measurement = current_t;
 
         self.angle += delta.as_millis() as f32 / 1000.0;
-
-        println!("Tick");
     }
 
     pub fn draw(&self) -> Result<(), GameError> {
-        println!("Render");
         self.renderer.set_f32_uniform("angleSin", f32::sin(self.angle)).expect("Shader error");
         self.renderer.set_f32_uniform("angleCos", f32::cos(self.angle)).expect("Shader error");
 
