@@ -1,6 +1,7 @@
 mod renderer;
+mod game;
 
-use crate::renderer::Renderer;
+use game::Game;
 
 use glutin::{Api, ContextBuilder, GlRequest};
 use glutin::event::{Event, WindowEvent};
@@ -22,7 +23,7 @@ fn main() {
 
     gl::load_with(|ptr| gl_context.get_proc_address(ptr) as *const _);
 
-    let renderer = Renderer::new().expect("Cannot create renderer");
+    let mut game = Game::new().expect("Game init error");
 
     event_loop.run(move |event, _, control_flow| {
         *control_flow = ControlFlow::Wait;
@@ -34,18 +35,23 @@ fn main() {
                     WindowEvent::Resized(new_window_size) => {
                         unsafe {
                             gl_context.resize(new_window_size);
-                            gl::Viewport(0, 0, new_window_size.width as i32, new_window_size.height as i32);
+                            gl::Viewport(
+                                0,
+                                0,
+                                new_window_size.width as i32,
+                                new_window_size.height as i32
+                            );
                         }
                     },
                     WindowEvent::CloseRequested => *control_flow = ControlFlow::Exit,
                     _ => (),
                 },
             Event::RedrawRequested(_) => {
-                renderer.draw().expect("Render error");
-                println!("Render");
+                game.draw().expect("Game draw error");
                 gl_context.swap_buffers().unwrap();
             }
             _ => (),
         }
+        game.tick();
     });
 }

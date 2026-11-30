@@ -63,6 +63,18 @@ impl ShaderProgram {
             Ok(())
         }
     }
+
+    pub unsafe fn set_f32_uniform(&self, name: &str, value: f32) -> Result<(), ShaderError> {
+        unsafe { self.apply(); }
+        let uniform = CString::new(name)?;
+        unsafe {
+            gl::Uniform1f(
+                gl::GetUniformLocation(self.id, uniform.as_ptr()),
+                value
+            );
+        }
+        Ok(())
+    }
     
     pub unsafe fn set_4f32_uniform(&self, name: &str, value: [f32; 4]) -> Result<(), ShaderError> {
         unsafe {

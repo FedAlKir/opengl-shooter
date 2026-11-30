@@ -5,4 +5,5 @@ mod shader;
 mod texture;
 mod vertex_array;
 
-pub use renderer::Renderer;
+pub use renderer::{Renderer, RendererInitError};
+pub use shader::ShaderError;
