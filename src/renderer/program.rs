@@ -54,21 +54,25 @@ impl ShaderProgram {
         }
     }
 
-    pub unsafe fn set_i32_uniform(&self, name: &str, value: i32) -> Result<(), ShaderError> {
+    pub unsafe fn set_vec3_uniform(&self, name: &str, value: [f64; 3]) -> Result<(), ShaderError> {
         unsafe {
             self.apply();
             let uniform = CString::new(name)?;
-            gl::Uniform1i(gl::GetUniformLocation(self.id, uniform.as_ptr()), value);
-
-            Ok(())
+            gl::Uniform3d(
+                gl::GetUniformLocation(self.id, uniform.as_ptr()),
+                value[0],
+                value[1],
+                value[2]
+            );
         }
+        Ok(())
     }
 
-    pub unsafe fn set_f32_uniform(&self, name: &str, value: f32) -> Result<(), ShaderError> {
-        unsafe { self.apply(); }
-        let uniform = CString::new(name)?;
+    pub unsafe fn set_f64_uniform(&self, name: &str, value: f64) -> Result<(), ShaderError> {
         unsafe {
-            gl::Uniform1f(
+            self.apply();
+            let uniform = CString::new(name)?;
+            gl::Uniform1d(
                 gl::GetUniformLocation(self.id, uniform.as_ptr()),
                 value
             );
