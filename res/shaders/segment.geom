@@ -16,16 +16,16 @@ bool isCountable(vec3 p) {
 }
 
 vec2 calculateDisplay(vec3 p, vec3 pn) {
-    // if (!isCountable(p) && !isCountable(pn)) {
-    //     return vec2(0.0, 0.0);
-    // }
+    if (!isCountable(p) && !isCountable(pn)) {
+        return vec2(0.0, 0.0);
+    }
     
     vec3 pVec;
     if (isCountable(p)) {
         pVec = p - pos;
     }
     else {
-        pVec = pn + (critAngleCos - dot(camVec, pn - pos)) / (dot(p - pn, camVec)) * (p - pn) - pos;
+        pVec = pn + (critAngleCos - dot(camVec, pn - pos)) / dot(p - pn, camVec) * (p - pn) - pos;
     }
 
     float lambda = dot(camVec, camVec) / dot(pVec, camVec);

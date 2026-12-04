@@ -1,9 +1,8 @@
 use core::f64;
-use std::io::Write;
 use std::time::Instant;
 use std::collections::HashSet;
-use std::ops::{AddAssign, MulAssign};
-use glutin::event::{ElementState, VirtualKeyCode};
+use std::ops::{AddAssign, DivAssign, MulAssign};
+use glutin::event::{ElementState, MouseButton, VirtualKeyCode};
 use thiserror::Error;
 
 use crate::renderer::{Renderer, RendererInitError};
@@ -15,6 +14,9 @@ impl Vec3 {
     fn new() -> Self { Self([0.0, 0.0, 0.0]) }
     fn len(&self) -> f64 {
         f64::sqrt(self.0[0].powi(2) + self.0[1].powi(2) + self.0[2].powi(2))
+    }
+    fn to_f32(&self) -> [f32; 3] {
+        [self.0[0] as f32, self.0[1] as f32, self.0[2] as f32]
     }
 }
 
@@ -29,6 +31,12 @@ impl AddAssign<[f64; 3]> for Vec3 {
 impl AddAssign<&Vec3> for Vec3 {
     fn add_assign(&mut self, rhs: &Self) {
         *self += rhs.0;
+    }
+}
+
+impl DivAssign<f64> for Vec3 {
+    fn div_assign(&mut self, rhs: f64) {
+        *self *= 1.0 / rhs;
     }
 }
 
@@ -56,7 +64,7 @@ pub struct Game {
     cam_vec: Vec3,
     vel: Vec3,
     
-    angle: f32,
+    angle: f64,
     renderer: Renderer,
 
     last_time_measurement: Instant,
@@ -70,8 +78,8 @@ pub struct Game {
 impl Game {
     const ROTATION_QUANTUM: f64 = 0.001884954;
     const SPEED: f64 = 2.5;
-    const CRIT_ANGLE_COS: f64 = 3.1241393610698;
-    const CAM_VEC_LENGTH: f64 = 0.8390996311773;
+    const CRIT_ANGLE_COS: f64 = 0.0174524064372; //cos(89 deg)
+    const CAM_VEC_LENGTH: f64 = 0.3639702342662;
     const PI: f64 = f64::consts::PI;
     
     pub fn new(width: f64, height: f64) -> Result<Self, GameError> {
@@ -81,14 +89,18 @@ impl Game {
             "res/shaders/segment.frag"
         )?;
 
-        let theta = Self::PI;
-        let phi = 0.0;
+        let theta = /*Self::PI*/1.8541690715897896;
+        let phi = /*0.0*/0.020734494000000003;
 
         let mut cam_vec = Vec3([f64::cos(theta), f64::sin(theta), f64::tan(phi)]);
         cam_vec *= Self::CAM_VEC_LENGTH / cam_vec.len();
         
         Ok(Self {
-            pos: Vec3([10.0, 0.0, 0.0]),
+            pos: /*Vec3([5.0, 0.0, 0.0])*/Vec3([
+                0.94660224999999898,
+                4.9639805802085813e-16,
+                0.0
+            ]),
             theta,
             phi,
             cam_vec,
@@ -102,34 +114,34 @@ impl Game {
             frames: 0,
 
             pressed_keys: HashSet::new(),
-            screen_ratio: height / width
+            screen_ratio: width / height
         })
     }
 
     pub fn tick(&mut self) {
         let current_t = Instant::now();
-        let delta = current_t - self.last_time_measurement;
+        let delta = (current_t - self.last_time_measurement).as_secs_f64();
 
         self.last_time_measurement = current_t;
 
-        self.angle += delta.as_secs_f32();
+        self.angle += delta;
 
         if self.angle as i32 > self.last_fps_sec {
-            print!("\rFPS: {}", self.frames);
-            std::io::stdout().flush().unwrap();
             self.frames = 0;
             self.last_fps_sec += 1;
         }
 
+        self.vel *= delta;
         self.pos += &self.vel;
+        self.vel /= delta;
     }
 
     pub fn draw(&mut self) -> Result<(), GameError> {
-        self.renderer.set_f64_uniform("critAngleCos", Self::CRIT_ANGLE_COS)?;
-        self.renderer.set_f64_uniform("screenRatio", self.screen_ratio)?;
+        self.renderer.set_f32_uniform("critAngleCos", Self::CRIT_ANGLE_COS as f32)?;
+        self.renderer.set_f32_uniform("screenRatio", self.screen_ratio as f32)?;
 
-        self.renderer.set_vec3_uniform("pos", self.pos.0)?;
-        self.renderer.set_vec3_uniform("pos", self.cam_vec.0)?;
+        self.renderer.set_vec3_uniform("pos", self.pos.to_f32())?;
+        self.renderer.set_vec3_uniform("camVec", self.cam_vec.to_f32())?;
 
         self.renderer.draw()?;
 
@@ -139,7 +151,7 @@ impl Game {
     }
 
     pub fn window_resize(&mut self, width: f64, height: f64) {
-        self.screen_ratio = height / width;
+        self.screen_ratio = width / height;
     }
 
     fn update_vel_vec(&mut self) {
@@ -159,11 +171,13 @@ impl Game {
         if self.pressed_keys.contains(&VirtualKeyCode::Space) {
             self.vel.0[2] += 1.0;
         }
-        if self.pressed_keys.contains(&VirtualKeyCode::W) {
+        if self.pressed_keys.contains(&VirtualKeyCode::LShift) {
             self.vel.0[2] -= 1.0;
         }
 
-        self.vel *= Self::SPEED / self.vel.len();
+        if self.vel.len() != 0.0 {
+            self.vel *= Self::SPEED / self.vel.len();
+        }
     }
 
     fn key_pressed(&mut self, key: VirtualKeyCode) {
@@ -183,8 +197,8 @@ impl Game {
     }
 
     pub fn handle_mouse_move(&mut self, (dx, dy): (f64, f64)) {
-        self.theta += dx * Self::ROTATION_QUANTUM;
-        let new_phi = self.phi + dy * Self::ROTATION_QUANTUM;
+        self.theta -= dx * Self::ROTATION_QUANTUM;
+        let new_phi = self.phi - dy * Self::ROTATION_QUANTUM;
         if new_phi < Self::PI / 2.0 && new_phi > -Self::PI / 2.0 { self.phi = new_phi; }
 
         self.cam_vec = Vec3([f64::cos(self.theta), f64::sin(self.theta), f64::tan(self.phi)]);
@@ -193,7 +207,7 @@ impl Game {
         self.update_vel_vec();
     }
     
-    // pub fn handle_mouse_input(&mut self, button: MouseButton, state: ElementState) {
-    //     self.update_vel_vec();
-    // }
+    pub fn handle_mouse_input(&mut self, _: MouseButton, _: ElementState) {
+        self.update_vel_vec();
+    }
 }

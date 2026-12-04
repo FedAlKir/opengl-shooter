@@ -114,14 +114,14 @@ impl Renderer {
         }
     }
 
-    pub fn set_f64_uniform(&self, name: &str, value: f64) -> Result<(), ShaderError> {
+    pub fn set_f32_uniform(&self, name: &str, value: f32) -> Result<(), ShaderError> {
         unsafe {
-            self.program.set_f64_uniform(name, value)?;
+            self.program.set_f32_uniform(name, value)?;
         }
         Ok(())
     }
 
-    pub fn set_vec3_uniform(&self, name: &str, value: [f64; 3]) -> Result<(), ShaderError> {
+    pub fn set_vec3_uniform(&self, name: &str, value: [f32; 3]) -> Result<(), ShaderError> {
         unsafe {
             self.program.set_vec3_uniform(name, value)?;
         }
@@ -130,11 +130,16 @@ impl Renderer {
 
     pub fn draw(&self) -> Result<(), ShaderError> {
         unsafe {
-            gl::ClearColor(1.0, 1.0, 1.0, 1.0);
+            gl::ClearColor(0.0, 0.0, 0.0, 1.0);
             gl::Clear(gl::COLOR_BUFFER_BIT);
             self.program.apply();
             self.vertex_array.bind();
-            gl::DrawElements(gl::LINES, 12, gl::UNSIGNED_INT, ptr::null());
+            gl::DrawElements(
+                gl::LINES,
+                INDICES.len() as i32,
+                gl::UNSIGNED_INT,
+                ptr::null()
+            );
         }
         Ok(())
     }

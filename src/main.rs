@@ -98,8 +98,8 @@ fn main() {
                             None => ()
                         }
                     },
-                    // WindowEvent::MouseInput { state, button, .. }
-                    //     => game.handle_mouse_input(button, state),
+                    WindowEvent::MouseInput { state, button, .. }
+                        => game.handle_mouse_input(button, state),
                     _ => (),
                 },
                 Event::DeviceEvent {
