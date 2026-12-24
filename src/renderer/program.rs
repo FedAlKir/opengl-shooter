@@ -8,7 +8,7 @@ pub struct ShaderProgram {
 }
 
 impl ShaderProgram {
-    pub unsafe fn new(shaders: &[Shader]) -> Result<Self, ShaderError> {
+    pub unsafe fn new(shaders: &[&Shader]) -> Result<Self, ShaderError> {
         unsafe {
             let program = Self {
                 id: gl::CreateProgram(),

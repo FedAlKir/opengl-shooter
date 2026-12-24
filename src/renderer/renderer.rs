@@ -14,22 +14,44 @@ type Pos = [f32; 3];
 type Color = [f32; 3];
 
 #[repr(C)]
-struct Vertex(Pos, Color);
+struct Vertex(Pos, Color, Color);
 
 const VERTICES: [Vertex; 8] = [
-    Vertex([0.5, 0.5, 0.5], [1.0, 0.0, 0.0]),   //A
-    Vertex([0.5, -0.5, 0.5], [1.0, 0.0, 0.0]),  //B
-    Vertex([-0.5, -0.5, 0.5], [1.0, 0.0, 0.0]), //C
-    Vertex([-0.5, 0.5, 0.5], [1.0, 0.0, 0.0]),  //D
+    Vertex([0.5, 0.5, 0.5], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]),   //A: 0
+    Vertex([0.5, -0.5, 0.5], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]),  //B: 1
+    Vertex([-0.5, -0.5, 0.5], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]), //C: 2
+    Vertex([-0.5, 0.5, 0.5], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]),  //D: 3
     
-    Vertex([0.5, 0.5, -0.5], [1.0, 0.0, 0.0]),  //A1
-    Vertex([0.5, -0.5, -0.5], [1.0, 0.0, 0.0]), //B1
-    Vertex([-0.5, -0.5, -0.5], [1.0, 0.0, 0.0]),//C1
-    Vertex([-0.5, 0.5, -0.5], [1.0, 0.0, 0.0]), //D1
+    Vertex([0.5, 0.5, -0.5], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]),  //A1: 4
+    Vertex([0.5, -0.5, -0.5], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]), //B1: 5
+    Vertex([-0.5, -0.5, -0.5], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]),//C1: 6
+    Vertex([-0.5, 0.5, -0.5], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]), //D1: 7
 ];
 
 #[rustfmt::skip]
-const INDICES: [i32; 24] = [
+const FACES_INDICES: [i32; 36] = [
+    //ABCD
+    0, 1, 2,
+    2, 3, 0,
+    //A1B1C1D1
+    4, 5, 6,
+    6, 7, 4,
+    //ABB1A1
+    0, 1, 5,
+    5, 4, 0,
+    //BCC1B1
+    1, 2, 6,
+    6, 5, 1,
+    //CDD1C1
+    2, 3, 7,
+    7, 6, 2,
+    //ADD1A1
+    0, 3, 7,
+    7, 4, 0
+];
+
+#[rustfmt::skip]
+const EDGES_INDICES: [i32; 24] = [
     0, 1, //AB
     1, 2, //BC
     2, 3, //CD
@@ -59,31 +81,44 @@ pub enum RendererInitError {
 }
 
 pub struct Renderer {
-    program: ShaderProgram,
+    edges_program: ShaderProgram,
+    faces_program: ShaderProgram,
     _vertex_buffer: Buffer,
-    _index_buffer: Buffer,
+    _edges_index_buffer: Buffer,
+    _faces_index_buffer: Buffer,
     vertex_array: VertexArray
 }
 
 impl Renderer {
     pub fn new(
         vertex_file: &str,
-        geometry_file: &str,
+        edges_geometry_file: &str,
+        faces_geometry_file: &str,
         fragment_file: &str,
     ) -> Result<Self, RendererInitError> {
         let vertex_shader_source = fs::read_to_string(vertex_file)?;
-        let geometry_shader_source = fs::read_to_string(geometry_file)?;
+        let edges_geometry_shader_source = fs::read_to_string(edges_geometry_file)?;
+        let faces_geometry_shader_source = fs::read_to_string(faces_geometry_file)?;
         let fragment_shader_source = fs::read_to_string(fragment_file)?;
 
-        unsafe {            
+        unsafe {
             let vertex_shader = Shader::new(vertex_shader_source.as_str(), gl::VERTEX_SHADER)?;
-            let geometry_shader = Shader::new(geometry_shader_source.as_str(), gl::GEOMETRY_SHADER)?;
+            let edges_geometry_shader = Shader::new(edges_geometry_shader_source.as_str(), gl::GEOMETRY_SHADER)?;
+            let faces_geometry_shader = Shader::new(faces_geometry_shader_source.as_str(), gl::GEOMETRY_SHADER)?;
             let fragment_shader = Shader::new(fragment_shader_source.as_str(), gl::FRAGMENT_SHADER)?;
-            let program = ShaderProgram::new(
+
+            let edges_program = ShaderProgram::new(
                 &[
-                    vertex_shader,
-                    geometry_shader,
-                    fragment_shader
+                    &vertex_shader,
+                    &edges_geometry_shader,
+                    &fragment_shader
+                ]
+            )?;
+            let faces_program = ShaderProgram::new(
+                &[
+                    &vertex_shader,
+                    &faces_geometry_shader,
+                    &fragment_shader
                 ]
             )?;
 
@@ -93,22 +128,33 @@ impl Renderer {
             let vertex_buffer = Buffer::new(gl::ARRAY_BUFFER);
             vertex_buffer.set_data(&VERTICES, gl::STATIC_DRAW);
 
-            let index_buffer = Buffer::new(gl::ELEMENT_ARRAY_BUFFER);
-            index_buffer.set_data(&INDICES, gl::STATIC_DRAW);
+            let edges_index_buffer = Buffer::new(gl::ELEMENT_ARRAY_BUFFER);
+            edges_index_buffer.set_data(&EDGES_INDICES, gl::STATIC_DRAW);
+            
+            let faces_index_buffer = Buffer::new(gl::ELEMENT_ARRAY_BUFFER);
+            faces_index_buffer.set_data(&FACES_INDICES, gl::STATIC_DRAW);
 
-            let pos_attrib = program.get_attrib_location("position")?;
+            let pos_attrib = edges_program.get_attrib_location("position")?;
             set_attribute!(vertex_array, pos_attrib, Vertex::0);
             
-            let color_attrib = program.get_attrib_location("color")?;
-            set_attribute!(vertex_array, color_attrib, Vertex::1);
+            let edge_color_attrib = edges_program.get_attrib_location("color")?;
+            set_attribute!(vertex_array, edge_color_attrib, Vertex::1);
+
+            let pos_attrib = faces_program.get_attrib_location("position")?;
+            set_attribute!(vertex_array, pos_attrib, Vertex::0);
+            
+            let face_color_attrib = faces_program.get_attrib_location("color")?;
+            set_attribute!(vertex_array, face_color_attrib, Vertex::2);
 
             gl::BlendFunc(gl::SRC_ALPHA, gl::ONE_MINUS_SRC_ALPHA);
             gl::Enable(gl::BLEND);
 
             Ok(Self {
-                program,
+                edges_program,
+                faces_program,
                 _vertex_buffer: vertex_buffer,
-                _index_buffer: index_buffer,
+                _edges_index_buffer: edges_index_buffer,
+                _faces_index_buffer: faces_index_buffer,
                 vertex_array,
             })
         }
@@ -116,14 +162,16 @@ impl Renderer {
 
     pub fn set_f32_uniform(&self, name: &str, value: f32) -> Result<(), ShaderError> {
         unsafe {
-            self.program.set_f32_uniform(name, value)?;
+            self.faces_program.set_f32_uniform(name, value)?;
+            self.edges_program.set_f32_uniform(name, value)?;
         }
         Ok(())
     }
 
     pub fn set_vec3_uniform(&self, name: &str, value: [f32; 3]) -> Result<(), ShaderError> {
         unsafe {
-            self.program.set_vec3_uniform(name, value)?;
+            self.edges_program.set_vec3_uniform(name, value)?;
+            self.faces_program.set_vec3_uniform(name, value)?;
         }
         Ok(())
     }
@@ -131,12 +179,22 @@ impl Renderer {
     pub fn draw(&self) -> Result<(), ShaderError> {
         unsafe {
             gl::ClearColor(0.0, 0.0, 0.0, 1.0);
-            gl::Clear(gl::COLOR_BUFFER_BIT);
-            self.program.apply();
+            gl::Clear(gl::COLOR_BUFFER_BIT | gl::DEPTH_BUFFER_BIT);
+
+            // self.faces_program.apply();
+            // self.vertex_array.bind();
+            // gl::DrawElements(
+            //     gl::TRIANGLES,
+            //     FACES_INDICES.len() as i32,
+            //     gl::UNSIGNED_INT,
+            //     ptr::null()
+            // );
+            
+            self.edges_program.apply();
             self.vertex_array.bind();
             gl::DrawElements(
                 gl::LINES,
-                INDICES.len() as i32,
+                EDGES_INDICES.len() as i32,
                 gl::UNSIGNED_INT,
                 ptr::null()
             );

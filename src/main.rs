@@ -33,6 +33,7 @@ fn main() {
     let gl_context = ContextBuilder::new()
         .with_gl(GlRequest::Specific(Api::OpenGl, (3, 3)))
         .with_vsync(false)
+        .with_depth_buffer(24)
         .build_windowed(window, &event_loop)
         .expect("Cannot create windowed context");
 
@@ -46,6 +47,11 @@ fn main() {
     let mut game = Game::new(size.width as f64, size.height as f64).expect("Game init error");
 
     unsafe {
+        gl::Enable(gl::DEPTH_TEST);
+        gl::DepthFunc(gl::LESS);
+        gl::DepthMask(gl::TRUE);
+        gl::ClearDepth(1.0);
+        
         for (name, param) in [
             ("Vendor", gl::VENDOR),
             ("Renderer", gl::RENDERER),

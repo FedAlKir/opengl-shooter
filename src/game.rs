@@ -2,6 +2,7 @@ use core::f64;
 use std::time::Instant;
 use std::collections::HashSet;
 use std::ops::{AddAssign, DivAssign, MulAssign};
+use std::io::{self, Write};
 use glutin::event::{ElementState, MouseButton, VirtualKeyCode};
 use thiserror::Error;
 
@@ -64,11 +65,10 @@ pub struct Game {
     cam_vec: Vec3,
     vel: Vec3,
     
-    angle: f64,
     renderer: Renderer,
 
     last_time_measurement: Instant,
-    last_fps_sec: i32,
+    last_fps_print: Instant,
     frames: i32,
 
     pressed_keys: HashSet<VirtualKeyCode>,
@@ -84,33 +84,33 @@ impl Game {
     
     pub fn new(width: f64, height: f64) -> Result<Self, GameError> {
         let renderer = Renderer::new(
-            "res/shaders/segment.vert",
-            "res/shaders/segment.geom",
-            "res/shaders/segment.frag"
+            "res/shaders/cube.vert",
+            "res/shaders/cube_edges.geom",
+            "res/shaders/cube_faces.geom",
+            "res/shaders/cube.frag"
         )?;
 
-        let theta = /*Self::PI*/1.8541690715897896;
-        let phi = /*0.0*/0.020734494000000003;
+        let theta = Self::PI;
+        let phi = 0.0;
 
-        let mut cam_vec = Vec3([f64::cos(theta), f64::sin(theta), f64::tan(phi)]);
+        let mut cam_vec = Vec3([
+            f64::cos(theta),
+            f64::sin(theta),
+            f64::tan(phi)
+        ]);
         cam_vec *= Self::CAM_VEC_LENGTH / cam_vec.len();
         
         Ok(Self {
-            pos: /*Vec3([5.0, 0.0, 0.0])*/Vec3([
-                0.94660224999999898,
-                4.9639805802085813e-16,
-                0.0
-            ]),
+            pos: Vec3([5.0, 0.0, 0.0]),
             theta,
             phi,
             cam_vec,
             vel: Vec3::new(),
 
-            angle: 0.0,
             renderer,
 
             last_time_measurement: Instant::now(),
-            last_fps_sec: 0,
+            last_fps_print: Instant::now(),
             frames: 0,
 
             pressed_keys: HashSet::new(),
@@ -119,17 +119,18 @@ impl Game {
     }
 
     pub fn tick(&mut self) {
-        let current_t = Instant::now();
-        let delta = (current_t - self.last_time_measurement).as_secs_f64();
+        let now = Instant::now();
+        let delta = (now - self.last_time_measurement).as_secs_f64();
 
-        self.last_time_measurement = current_t;
-
-        self.angle += delta;
-
-        if self.angle as i32 > self.last_fps_sec {
+        if (now - self.last_fps_print).as_secs_f64() >= 1.0 {
+            print!("\rFPS: {}", self.frames);
+            io::stdout().flush().unwrap();
             self.frames = 0;
-            self.last_fps_sec += 1;
+            self.last_fps_print = now;
         }
+
+        self.last_time_measurement = now;
+        self.frames += 1;
 
         self.vel *= delta;
         self.pos += &self.vel;
@@ -137,6 +138,7 @@ impl Game {
     }
 
     pub fn draw(&mut self) -> Result<(), GameError> {
+        self.renderer.set_f32_uniform("camVecLength", Self::CAM_VEC_LENGTH as f32)?;
         self.renderer.set_f32_uniform("critAngleCos", Self::CRIT_ANGLE_COS as f32)?;
         self.renderer.set_f32_uniform("screenRatio", self.screen_ratio as f32)?;
 
