@@ -13,8 +13,11 @@ uniform float camVecLength;
 uniform float critAngleCos;
 uniform float screenRatio;
 
+const float zNear = 0.1;
+const float EPS = 1e-10;
+
 float cos(vec3 v1, vec3 v2) {
-    return normalize(v1) * normalize(v2);
+    return dot(normalize(v1), normalize(v2));
 }
 
 bool isCountable(vec3 p) {
@@ -33,11 +36,9 @@ float calcLambda(vec3 p, vec3 pn) {
     vec3 v = camVec * (1 / camVecLength);
     float cac = critAngleCos;
 
-    float a = pow(cac, 2) * dot(v2, v2) - pow(dot(v, v2), 2);
-    float b = 2 * (pow(cac, 2) * dot(v1, v2) - dot(v, v1) * dot(v, v2));
-    float c = pow(cac, 2) * dot(v1, v1) - pow(dot(v, v1), 2);
-
-    const float EPS = 1e-10;
+    float a = pow(cac, 2) * dot(v2, v2) - pow(abs(dot(v, v2)), 2);
+    float b = 2.0 * (pow(cac, 2) * dot(v1, v2) - dot(v, v1) * dot(v, v2));
+    float c = pow(cac, 2) * dot(v1, v1) - pow(abs(dot(v, v1)), 2);
 
     if (abs(a) < EPS) {
         if (abs(b) < EPS) return 0;
@@ -47,7 +48,7 @@ float calcLambda(vec3 p, vec3 pn) {
         return 0;
     }
 
-    float D = b * b - 4 * a * c;
+    float D = b * b - 4.0 * a * c;
 
     if (D < 0) return 0;
 
@@ -60,7 +61,7 @@ float calcLambda(vec3 p, vec3 pn) {
     return 0;
 }
 
-vec2 calculateDisplay(vec3 p, vec3 pn) {
+vec4 calculateDisplay(vec3 p, vec3 pn) {
     if (!isCountable(p) && !isCountable(pn)) {
         return vec2(0.0, 0.0);
     }
@@ -80,21 +81,26 @@ vec2 calculateDisplay(vec3 p, vec3 pn) {
     vec3 vr = vec3(camVec.y, -camVec.x, 0);
     lambda = dot(vr, vd) / dot(vr, vr);
 
-    return vec2(
+    vec2 display = vec2(
         length(lambda * vr) * sign(lambda),
         length(vd - lambda * vr) * sign(vd.z) * screenRatio
     );
+
+    float d = dot(p - pos, camVec * (1 / camVecLength));
+    float z = 1 - 2 * zNear / d;
+
+    return vec4(display * d, z, d);
 }
 
 void main() {
     vec3 p0 = gl_in[0].gl_Position.xyz;
     vec3 p1 = gl_in[1].gl_Position.xyz;
 
-    gl_Position = vec4(calculateDisplay(p0, p1), 0.0, 1.0);
+    gl_Position = calculateDisplay(p0, p1);
     geometryColor = vertexColor[0];
     EmitVertex();
     
-    gl_Position = vec4(calculateDisplay(p1, p0), 0.0, 1.0);
+    gl_Position = calculateDisplay(p1, p0);
     geometryColor = vertexColor[1];
     EmitVertex();
 

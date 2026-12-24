@@ -29,25 +29,30 @@ const VERTICES: [Vertex; 8] = [
 ];
 
 #[rustfmt::skip]
-const FACES_INDICES: [i32; 36] = [
-    //ABCD
-    0, 1, 2,
-    2, 3, 0,
-    //A1B1C1D1
+const FACES_INDICES: [u32; 36] = [
+    // ABCD
+    0, 2, 1,
+    2, 0, 3,
+
+    // A1B1C1D1
     4, 5, 6,
     6, 7, 4,
-    //ABB1A1
+
+    // ABB1A1
     0, 1, 5,
     5, 4, 0,
-    //BCC1B1
+
+    // BCC1B1
     1, 2, 6,
     6, 5, 1,
-    //CDD1C1
+
+    // CDD1C1
     2, 3, 7,
     7, 6, 2,
-    //ADD1A1
-    0, 3, 7,
-    7, 4, 0
+
+    // ADD1A1
+    0, 7, 3,
+    7, 0, 4
 ];
 
 #[rustfmt::skip]
@@ -83,10 +88,14 @@ pub enum RendererInitError {
 pub struct Renderer {
     edges_program: ShaderProgram,
     faces_program: ShaderProgram,
+
     _vertex_buffer: Buffer,
+
     _edges_index_buffer: Buffer,
     _faces_index_buffer: Buffer,
-    vertex_array: VertexArray
+
+    edges_vertex_array: VertexArray,
+    faces_vertex_array: VertexArray
 }
 
 impl Renderer {
@@ -122,29 +131,32 @@ impl Renderer {
                 ]
             )?;
 
-            let vertex_array = VertexArray::new();
-            vertex_array.bind();
-
             let vertex_buffer = Buffer::new(gl::ARRAY_BUFFER);
             vertex_buffer.set_data(&VERTICES, gl::STATIC_DRAW);
 
+            let edges_vertex_array = VertexArray::new();
+            edges_vertex_array.bind();
+
             let edges_index_buffer = Buffer::new(gl::ELEMENT_ARRAY_BUFFER);
             edges_index_buffer.set_data(&EDGES_INDICES, gl::STATIC_DRAW);
+
+            let pos_attrib = edges_program.get_attrib_location("position")?;
+            set_attribute!(edges_vertex_array, pos_attrib, Vertex::0);
+            
+            let edge_color_attrib = edges_program.get_attrib_location("color")?;
+            set_attribute!(edges_vertex_array, edge_color_attrib, Vertex::1);
+            
+            let faces_vertex_array = VertexArray::new();
+            faces_vertex_array.bind();
             
             let faces_index_buffer = Buffer::new(gl::ELEMENT_ARRAY_BUFFER);
             faces_index_buffer.set_data(&FACES_INDICES, gl::STATIC_DRAW);
 
-            let pos_attrib = edges_program.get_attrib_location("position")?;
-            set_attribute!(vertex_array, pos_attrib, Vertex::0);
-            
-            let edge_color_attrib = edges_program.get_attrib_location("color")?;
-            set_attribute!(vertex_array, edge_color_attrib, Vertex::1);
-
             let pos_attrib = faces_program.get_attrib_location("position")?;
-            set_attribute!(vertex_array, pos_attrib, Vertex::0);
+            set_attribute!(faces_vertex_array, pos_attrib, Vertex::0);
             
             let face_color_attrib = faces_program.get_attrib_location("color")?;
-            set_attribute!(vertex_array, face_color_attrib, Vertex::2);
+            set_attribute!(faces_vertex_array, face_color_attrib, Vertex::2);
 
             gl::BlendFunc(gl::SRC_ALPHA, gl::ONE_MINUS_SRC_ALPHA);
             gl::Enable(gl::BLEND);
@@ -152,10 +164,14 @@ impl Renderer {
             Ok(Self {
                 edges_program,
                 faces_program,
+
                 _vertex_buffer: vertex_buffer,
+
                 _edges_index_buffer: edges_index_buffer,
                 _faces_index_buffer: faces_index_buffer,
-                vertex_array,
+
+                edges_vertex_array,
+                faces_vertex_array
             })
         }
     }
@@ -182,7 +198,7 @@ impl Renderer {
             gl::Clear(gl::COLOR_BUFFER_BIT | gl::DEPTH_BUFFER_BIT);
 
             // self.faces_program.apply();
-            // self.vertex_array.bind();
+            // self.faces_vertex_array.bind();
             // gl::DrawElements(
             //     gl::TRIANGLES,
             //     FACES_INDICES.len() as i32,
@@ -191,7 +207,7 @@ impl Renderer {
             // );
             
             self.edges_program.apply();
-            self.vertex_array.bind();
+            self.edges_vertex_array.bind();
             gl::DrawElements(
                 gl::LINES,
                 EDGES_INDICES.len() as i32,
