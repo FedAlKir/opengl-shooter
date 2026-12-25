@@ -33,7 +33,7 @@ bool isValid(vec3 v, vec3 v1, vec3 v2, float root) {
 float calcLambda(vec3 p, vec3 pn) {
     vec3 v1 = pn - pos;
     vec3 v2 = p - pn;
-    vec3 v = camVec * (1 / camVecLength);
+    vec3 v = camVec / camVecLength;
     float cac = critAngleCos;
 
     float a = pow(cac, 2) * dot(v2, v2) - pow(abs(dot(v, v2)), 2);
@@ -63,7 +63,7 @@ float calcLambda(vec3 p, vec3 pn) {
 
 vec4 calculateDisplay(vec3 p, vec3 pn) {
     if (!isCountable(p) && !isCountable(pn)) {
-        return vec2(0.0, 0.0);
+        return vec4(0.0, 0.0, 0.0, 0.0);
     }
     
     vec3 pVec;
@@ -86,8 +86,8 @@ vec4 calculateDisplay(vec3 p, vec3 pn) {
         length(vd - lambda * vr) * sign(vd.z) * screenRatio
     );
 
-    float d = dot(p - pos, camVec * (1 / camVecLength));
-    float z = 1 - 2 * zNear / d;
+    float d = dot(pVec, camVec / camVecLength);
+    float z = d - 2 * zNear;
 
     return vec4(display * d, z, d);
 }

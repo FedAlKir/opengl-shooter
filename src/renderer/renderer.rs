@@ -17,15 +17,15 @@ type Color = [f32; 3];
 struct Vertex(Pos, Color, Color);
 
 const VERTICES: [Vertex; 8] = [
-    Vertex([0.5, 0.5, 0.5], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]),   //A: 0
-    Vertex([0.5, -0.5, 0.5], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]),  //B: 1
+    Vertex([0.5, 0.5, 0.5], [1.0, 0.0, 0.0], [0.0, 0.0, 0.0]),   //A: 0
+    Vertex([0.5, -0.5, 0.5], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]),  //B: 1
     Vertex([-0.5, -0.5, 0.5], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]), //C: 2
-    Vertex([-0.5, 0.5, 0.5], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]),  //D: 3
+    Vertex([-0.5, 0.5, 0.5], [1.0, 0.0, 0.0], [0.0, 1.0, 1.0]),  //D: 3
     
-    Vertex([0.5, 0.5, -0.5], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]),  //A1: 4
-    Vertex([0.5, -0.5, -0.5], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]), //B1: 5
-    Vertex([-0.5, -0.5, -0.5], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]),//C1: 6
-    Vertex([-0.5, 0.5, -0.5], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]), //D1: 7
+    Vertex([0.5, 0.5, -0.5], [1.0, 0.0, 0.0], [1.0, 0.0, 0.0]),  //A1: 4
+    Vertex([0.5, -0.5, -0.5], [1.0, 0.0, 0.0], [1.0, 0.0, 1.0]), //B1: 5
+    Vertex([-0.5, -0.5, -0.5], [1.0, 0.0, 0.0], [1.0, 1.0, 0.0]),//C1: 6
+    Vertex([-0.5, 0.5, -0.5], [1.0, 0.0, 0.0], [1.0, 1.0, 1.0]), //D1: 7
 ];
 
 #[rustfmt::skip]
@@ -194,26 +194,26 @@ impl Renderer {
 
     pub fn draw(&self) -> Result<(), ShaderError> {
         unsafe {
-            gl::ClearColor(0.0, 0.0, 0.0, 1.0);
+            gl::ClearColor(0.2, 0.2, 0.2, 1.0);
             gl::Clear(gl::COLOR_BUFFER_BIT | gl::DEPTH_BUFFER_BIT);
 
-            // self.faces_program.apply();
-            // self.faces_vertex_array.bind();
-            // gl::DrawElements(
-            //     gl::TRIANGLES,
-            //     FACES_INDICES.len() as i32,
-            //     gl::UNSIGNED_INT,
-            //     ptr::null()
-            // );
-            
-            self.edges_program.apply();
-            self.edges_vertex_array.bind();
+            self.faces_program.apply();
+            self.faces_vertex_array.bind();
             gl::DrawElements(
-                gl::LINES,
-                EDGES_INDICES.len() as i32,
+                gl::TRIANGLES,
+                FACES_INDICES.len() as i32,
                 gl::UNSIGNED_INT,
                 ptr::null()
             );
+            
+            // self.edges_program.apply();
+            // self.edges_vertex_array.bind();
+            // gl::DrawElements(
+            //     gl::LINES,
+            //     EDGES_INDICES.len() as i32,
+            //     gl::UNSIGNED_INT,
+            //     ptr::null()
+            // );
         }
         Ok(())
     }

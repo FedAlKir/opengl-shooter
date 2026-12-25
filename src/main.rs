@@ -50,6 +50,7 @@ fn main() {
         gl::Enable(gl::DEPTH_TEST);
         gl::DepthFunc(gl::LESS);
         gl::DepthMask(gl::TRUE);
+        gl::DepthRange(0.0, 1.0);
         gl::ClearDepth(1.0);
         
         for (name, param) in [
