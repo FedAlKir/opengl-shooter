@@ -1,5 +1,6 @@
 mod renderer;
 mod game;
+mod object_manager;
 
 use game::Game;
 

@@ -9,6 +9,8 @@ use thiserror::Error;
 use crate::renderer::{Renderer, RendererInitError};
 use crate::renderer::ShaderError;
 
+use crate::object_manager::{ObjectManager, ObjectLoadError};
+
 struct Vec3([f64; 3]);
 
 impl Vec3 {
@@ -55,7 +57,10 @@ pub enum GameError {
     RendererInitError(#[from] RendererInitError),
 
     #[error("{0}")]
-    ShaderError(#[from] ShaderError)
+    ShaderError(#[from] ShaderError),
+
+    #[error{"{0}"}]
+    ObjectParserError(#[from] ObjectLoadError)
 }
 
 pub struct Game {
@@ -66,6 +71,7 @@ pub struct Game {
     vel: Vec3,
     
     renderer: Renderer,
+    _object_manager: ObjectManager,
 
     last_time_measurement: Instant,
     last_fps_print: Instant,
@@ -83,11 +89,18 @@ impl Game {
     const PI: f64 = f64::consts::PI;
     
     pub fn new(width: f64, height: f64) -> Result<Self, GameError> {
+        let mut object_manager = ObjectManager::new();
+        let (edges_indices, triangles_indices) = object_manager.load_obj("cube", "res/models/cube.obj")?;
+
         let renderer = Renderer::new(
             "res/shaders/cube.vert",
             "res/shaders/cube_edges.geom",
             "res/shaders/cube_faces.geom",
-            "res/shaders/cube.frag"
+            "res/shaders/cube.frag",
+            
+            &object_manager.get_obj("cube").unwrap().vertices,
+            &edges_indices,
+            &triangles_indices
         )?;
 
         let theta = Self::PI;
@@ -108,6 +121,7 @@ impl Game {
             vel: Vec3::new(),
 
             renderer,
+            _object_manager: object_manager,
 
             last_time_measurement: Instant::now(),
             last_fps_print: Instant::now(),
