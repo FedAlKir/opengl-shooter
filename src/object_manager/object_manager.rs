@@ -77,7 +77,7 @@ impl ObjectManager {
                         let v2 = f.vertices[(i + 1) % f.vertices.len()];
 
                         if (edges.contains_key(&v1) && edges[&v1].contains(&v2)) ||
-                           (edges.contains_key(&v2) && edges[&v2].contains(&v1)) 
+                           (edges.contains_key(&v2) && edges[&v2].contains(&v1))
                            { continue; }
 
                         match edges.get_mut(&v1) {

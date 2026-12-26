@@ -19,7 +19,8 @@ impl Face {
         }
         
         for i in 1..vertices.len() {
-            f.vertices.push(vertices[i].parse::<i32>()? - 1);
+            let num = vertices[i].split("/").collect::<Vec<&str>>()[0];
+            f.vertices.push(num.parse::<i32>()? - 1);
         }
 
         Ok(f)

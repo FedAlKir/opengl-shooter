@@ -83,22 +83,21 @@ pub struct Game {
 
 impl Game {
     const ROTATION_QUANTUM: f64 = 0.001884954;
-    const SPEED: f64 = 2.5;
+    const SPEED: f64 = 500.0;
     const CRIT_ANGLE_COS: f64 = 0.0174524064372; //cos(89 deg)
     const CAM_VEC_LENGTH: f64 = 0.3639702342662;
     const PI: f64 = f64::consts::PI;
     
     pub fn new(width: f64, height: f64) -> Result<Self, GameError> {
         let mut object_manager = ObjectManager::new();
-        let (edges_indices, triangles_indices) = object_manager.load_obj("cube", "res/models/cube.obj")?;
+        //let (edges_indices, triangles_indices) = object_manager.load_obj("cube", "res/models/cube.obj")?;
+        let (edges_indices, triangles_indices) = object_manager.load_obj("model", "res/models/de_dust2.obj")?;
 
         let renderer = Renderer::new(
             "res/shaders/cube.vert",
-            "res/shaders/cube_edges.geom",
-            "res/shaders/cube_faces.geom",
             "res/shaders/cube.frag",
             
-            &object_manager.get_obj("cube").unwrap().vertices,
+            &object_manager.get_obj("model").unwrap().vertices,
             &edges_indices,
             &triangles_indices
         )?;
@@ -114,7 +113,7 @@ impl Game {
         cam_vec *= Self::CAM_VEC_LENGTH / cam_vec.len();
         
         Ok(Self {
-            pos: Vec3([5.0, 0.0, 0.0]),
+            pos: Vec3([5.0, 0.0, 1000.0]),
             theta,
             phi,
             cam_vec,
@@ -137,7 +136,7 @@ impl Game {
         let delta = (now - self.last_time_measurement).as_secs_f64();
 
         if (now - self.last_fps_print).as_secs_f64() >= 1.0 {
-            print!("\rFPS: {}", self.frames);
+            print!("\rFPS: {}     \r", self.frames);
             io::stdout().flush().unwrap();
             self.frames = 0;
             self.last_fps_print = now;

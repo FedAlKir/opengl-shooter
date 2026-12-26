@@ -1,9 +1,9 @@
 use crate::object_manager::object_manager::ObjectLoadError;
 
 pub struct Vertex {
-    pub pos: [f64; 3],
-    pub edge_color: [f64; 3],
-    pub face_color: [f64; 3]
+    pub pos: [f32; 3],
+    pub edge_color: [f32; 3],
+    pub face_color: [f32; 3]
 }
 
 impl Vertex {
@@ -24,13 +24,13 @@ impl Vertex {
         
         for i in 1..4 {
             let vertex_coord: Vec<&str> = vertices[i].split_whitespace().collect();
-            v.set_pos(i - 1, vertex_coord[0].parse::<f64>()?);
+            v.set_pos(i - 1, vertex_coord[0].parse::<f32>()?);
         }
 
         Ok(v)
     }
 
-    pub fn set_pos(&mut self, idx: usize, value: f64) {
+    pub fn set_pos(&mut self, idx: usize, value: f32) {
         self.pos[idx] = value;
     }
 }
