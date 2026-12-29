@@ -3,6 +3,7 @@ use std::ffi::{CString, NulError};
 use std::ptr;
 use std::string::FromUtf8Error;
 use thiserror::Error;
+use std::io::Error;
 
 #[derive(Debug, Error)]
 pub enum ShaderError {
@@ -17,6 +18,9 @@ pub enum ShaderError {
 
     #[error{"{0}"}]
     NulError(#[from] NulError),
+
+    #[error{"{0}"}]
+    ShaderSourceNotFound(#[from] Error)
 }
 
 pub struct Shader {

@@ -1,4 +1,4 @@
-use std::ffi::CString;
+use std::{ffi::CString, fs};
 
 use crate::renderer::shader::{Shader, ShaderError};
 use gl::types::*;
@@ -8,7 +8,7 @@ pub struct ShaderProgram {
 }
 
 impl ShaderProgram {
-    pub unsafe fn new(shaders: &[&Shader]) -> Result<Self, ShaderError> {
+    pub unsafe fn new(shaders: &Vec<Shader>) -> Result<Self, ShaderError> {
         unsafe {
             let program = Self {
                 id: gl::CreateProgram(),
@@ -40,6 +40,19 @@ impl ShaderProgram {
                 let log = String::from_utf8(error_log)?;
                 Err(ShaderError::LinkingError(log))
             }
+        }
+    }
+
+    pub unsafe fn from(shaders_files: &[(&str, GLenum)]) -> Result<Self, ShaderError> {
+        unsafe {
+            let mut shaders: Vec<Shader> = Vec::new();
+            for (file, shader_type) in shaders_files {
+                let shader_source = fs::read_to_string(*file)?;
+                let shader = Shader::new(&shader_source, *shader_type)?;
+                shaders.push(shader);
+            }
+
+            return Self::new(&shaders);
         }
     }
 

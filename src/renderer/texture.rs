@@ -3,6 +3,7 @@ use gl::types::*;
 use std::path::Path;
 use image::{EncodableLayout, ImageError};
 
+#[derive(Clone)]
 pub struct Texture {
     pub id: GLuint,
 }

@@ -69,6 +69,8 @@ pub struct Game {
     phi: f64,
     cam_vec: Vec3,
     vel: Vec3,
+
+    use_textured: bool,
     
     renderer: Renderer,
     _object_manager: ObjectManager,
@@ -90,16 +92,27 @@ impl Game {
     
     pub fn new(width: f64, height: f64) -> Result<Self, GameError> {
         let mut object_manager = ObjectManager::new();
-        //let (edges_indices, triangles_indices) = object_manager.load_obj("cube", "res/models/cube.obj")?;
-        let (edges_indices, triangles_indices) = object_manager.load_obj("model", "res/models/de_dust2.obj")?;
+        //object_manager.load_obj("cube", "res/models/cube/cube.obj")?;
+        object_manager.load_obj("rock", "res/models/rock/rock.obj")?;
+        object_manager.load_obj("de_dust2", "res/models/de_dust2/de_dust2.obj")?;
+
+        let edges_indices = object_manager.edges(&vec!["de_dust2"]);
+        let (triangles_indices, draw_batches) = object_manager.draw_batches_with_triangles(&vec!["de_dust2"]);
 
         let renderer = Renderer::new(
-            "res/shaders/cube.vert",
-            "res/shaders/cube.frag",
+            "res/shaders/colored_obj.vert",
+            "res/shaders/colored_obj.frag",
             
-            &object_manager.get_obj("model").unwrap().vertices,
+            "res/shaders/textured_obj.vert",
+            "res/shaders/textured_obj.frag",
+            
+            &object_manager.get_obj("de_dust2").unwrap().vertices,
+
             &edges_indices,
-            &triangles_indices
+            &triangles_indices,
+
+            draw_batches
+
         )?;
 
         let theta = Self::PI;
@@ -113,11 +126,13 @@ impl Game {
         cam_vec *= Self::CAM_VEC_LENGTH / cam_vec.len();
         
         Ok(Self {
-            pos: Vec3([5.0, 0.0, 1000.0]),
+            pos: Vec3([5.0, 0.0, 0.0]),
             theta,
             phi,
             cam_vec,
             vel: Vec3::new(),
+
+            use_textured: false,
 
             renderer,
             _object_manager: object_manager,
@@ -158,7 +173,8 @@ impl Game {
         self.renderer.set_vec3_uniform("pos", self.pos.to_f32())?;
         self.renderer.set_vec3_uniform("camVec", self.cam_vec.to_f32())?;
 
-        self.renderer.draw()?;
+        if self.use_textured { self.renderer.draw_textured(); }
+        else { self.renderer.draw_colored(); }
 
         self.frames += 1;
 
@@ -201,6 +217,10 @@ impl Game {
 
     fn key_released(&mut self, key: VirtualKeyCode) {
         self.pressed_keys.remove(&key);
+        match key {
+            VirtualKeyCode::T => { self.use_textured = !self.use_textured; },
+            _ => {}
+        }
     }
 
     pub fn handle_key_event(&mut self, key: VirtualKeyCode, event_type: ElementState) {
