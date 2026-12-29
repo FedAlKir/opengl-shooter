@@ -3,7 +3,6 @@ use gl::types::*;
 use std::path::Path;
 use image::{EncodableLayout, ImageError};
 
-#[derive(Clone)]
 pub struct Texture {
     pub id: GLuint,
 }
@@ -27,7 +26,7 @@ impl Texture {
         unsafe {
             self.bind();
 
-            let img = image::open(path)?.into_rgba8();
+            let img = image::open(path)?.flipv().into_rgba8();
             gl::TexImage2D(
                 gl::TEXTURE_2D,
                 0,

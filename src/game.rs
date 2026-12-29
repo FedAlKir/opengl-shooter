@@ -85,7 +85,8 @@ pub struct Game {
 
 impl Game {
     const ROTATION_QUANTUM: f64 = 0.001884954;
-    const SPEED: f64 = 500.0;
+    //const SPEED: f64 = 500.0;
+    const SPEED: f64 = 2.5;
     const CRIT_ANGLE_COS: f64 = 0.0174524064372; //cos(89 deg)
     const CAM_VEC_LENGTH: f64 = 0.3639702342662;
     const PI: f64 = f64::consts::PI;
@@ -96,8 +97,11 @@ impl Game {
         object_manager.load_obj("rock", "res/models/rock/rock.obj")?;
         object_manager.load_obj("de_dust2", "res/models/de_dust2/de_dust2.obj")?;
 
-        let edges_indices = object_manager.edges(&vec!["de_dust2"]);
-        let (triangles_indices, draw_batches) = object_manager.draw_batches_with_triangles(&vec!["de_dust2"]);
+        let loading_model = "rock";
+        //let loading_model = "de_dust2";
+
+        let edges_indices = object_manager.edges(&vec![loading_model]);
+        let (triangles_indices, draw_batches) = object_manager.draw_batches_with_triangles(&vec![loading_model]);
 
         let renderer = Renderer::new(
             "res/shaders/colored_obj.vert",
@@ -106,7 +110,7 @@ impl Game {
             "res/shaders/textured_obj.vert",
             "res/shaders/textured_obj.frag",
             
-            &object_manager.get_obj("de_dust2").unwrap().vertices,
+            &object_manager.get_obj(loading_model).unwrap().vertices,
 
             &edges_indices,
             &triangles_indices,

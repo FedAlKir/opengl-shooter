@@ -1,3 +1,4 @@
+#[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Vertex {
     pub pos: [f32; 3],

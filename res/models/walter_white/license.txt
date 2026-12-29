@@ -1,0 +1,8 @@
+Model Information:
+* title:	Walter White
+* source:	https://sketchfab.com/3d-models/walter-white-930eb8fd5e3c4301a5fd7d458dc35527
+* author:	brain3ater (https://sketchfab.com/brain3ater)
+
+Model License:
+* license type:	SKETCHFAB Standard (https://sketchfab.com/licenses)
+* requirements:	Under basic restrictions, use worldwide, on all types of media, commercially or not, and in all types of derivative works

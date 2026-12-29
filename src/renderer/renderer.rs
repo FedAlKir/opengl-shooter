@@ -203,7 +203,7 @@ impl Renderer {
                     gl::TRIANGLES,
                     batch.count as i32,
                     gl::UNSIGNED_INT,
-                    (batch.first_idx * size_of::<usize>()) as *const std::ffi::c_void
+                    (batch.first_idx * size_of::<u32>()) as *const std::ffi::c_void
                 );
             }
         }
