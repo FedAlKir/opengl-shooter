@@ -197,16 +197,6 @@ impl ObjectManager {
         (triangles, draw_batches)
     }
 
-    // pub fn triangles(&self, objects: &Vec<&str>) -> Vec<i32> {
-    //     let mut res: Vec<i32> = vec![];
-    //     for key in objects {
-    //         for face in &self.objects[*key].faces {
-    //             res.append(& mut face.triangles());
-    //         }
-    //     }
-    //     res
-    // }
-
     pub fn edges(&self, objects: &Vec<&str>) -> Vec<i32> {
         let mut res: Vec<i32> = vec![];
         let mut edges: HashMap<i32, HashSet<i32>> = HashMap::new();

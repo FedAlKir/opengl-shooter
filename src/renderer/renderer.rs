@@ -57,30 +57,7 @@ impl Renderer {
         
         draw_batches: Vec<DrawBatch>
     ) -> Result<Self, RendererInitError> {
-        // let colored_vertex_shader_source = fs::read_to_string(colored_vertex_file)?;
-        // let colored_fragment_shader_source = fs::read_to_string(colored_fragment_file)?;
-        
-        // let textured_vertex_shader_source = fs::read_to_string(textured_vertex_file)?;
-        // let textured_fragment_shader_source = fs::read_to_string(textured_fragment_file)?;
-
         unsafe {
-            // let vertex_shader = Shader::new(vertex_shader_source.as_str(), gl::VERTEX_SHADER)?;
-            // let fragment_shader = Shader::new(fragment_shader_source.as_str(), gl::FRAGMENT_SHADER)?;
-
-            // let colored_shader_program = ShaderProgram::new(
-            //     &[
-            //         &vertex_shader,
-            //         &fragment_shader
-            //     ]
-            // )?;
-            
-            // let textured_shader_program = ShaderProgram::new(
-            //     &[
-            //         &vertex_shader,
-            //         &fragment_shader
-            //     ]
-            // )?;
-
             let colored_shader_program = ShaderProgram::from(&[
                 (colored_vertex_file, gl::VERTEX_SHADER),
                 (colored_fragment_file, gl::FRAGMENT_SHADER)
